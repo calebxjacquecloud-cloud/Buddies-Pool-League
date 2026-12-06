@@ -31,7 +31,14 @@ export async function runChecks(): Promise<Check[]> {
     add(false, 'Website and server point at the same Supabase project', `VITE_SUPABASE_URL is ${site.config.url} but SUPABASE_URL is ${server.url}. Make them identical.`);
   }
 
-  add(true, `Database schema: ${dbSchema()} (VITE_SUPABASE_SCHEMA)`);
+  let schema = 'public';
+  try {
+    schema = dbSchema();
+    add(true, `Database schema: ${schema} (VITE_SUPABASE_SCHEMA)`);
+  } catch (e) {
+    add(false, 'Database schema (VITE_SUPABASE_SCHEMA)', (e as Error).message);
+    return checks;
+  }
 
   const keyProblem = serviceKeyProblem();
   add(!keyProblem, 'SUPABASE_SERVICE_ROLE_KEY (secret key)', keyProblem ?? undefined);
@@ -41,7 +48,7 @@ export async function runChecks(): Promise<Check[]> {
     return checks;
   }
 
-  const db = createClient(server.url, serviceKey(), { auth: { persistSession: false, autoRefreshToken: false }, db: { schema: dbSchema() } });
+  const db = createClient(server.url, serviceKey(), { auth: { persistSession: false, autoRefreshToken: false }, db: { schema } });
   const first = await db.from('players').select('id', { head: true, count: 'exact' });
   const connErr = first.error?.message ?? '';
   if (first.error && /invalid api key|jwt|unauthorized|401|no api key/i.test(connErr + (first.error.code ?? ''))) {

@@ -48,8 +48,13 @@ export function readSupabaseConfig(rawUrl: string | undefined, rawKey: string | 
  * per bar). Set VITE_SUPABASE_SCHEMA in Netlify; blank means the default "public" schema.
  */
 export function supabaseSchema(raw: string | undefined): string {
-  const s = (raw ?? '').trim();
-  return /^[a-z_][a-z0-9_]*$/.test(s) ? s : 'public';
+  const s = (raw ?? '').trim().replace(/^["']+|["']+$/g, '').trim().toLowerCase();
+  if (!s) return 'public';
+  if (!/^[a-z_][a-z0-9_]*$/.test(s)) {
+    // Never fall back to another bar's data: an unreadable setting stops the app instead.
+    throw new Error(`VITE_SUPABASE_SCHEMA is "${raw}". Use letters, numbers and underscores only, e.g. buddies.`);
+  }
+  return s;
 }
 
 /** Storage bucket for player photos: "avatars" in public, "<schema>-avatars" otherwise. */
