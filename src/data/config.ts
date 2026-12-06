@@ -42,3 +42,17 @@ export function readSupabaseConfig(rawUrl: string | undefined, rawKey: string | 
   }
   return { config: { url: parsed.origin, key }, problem: null };
 }
+
+/**
+ * Which database schema this bar's data lives in (Racsy Pilots: one Supabase project, one schema
+ * per bar). Set VITE_SUPABASE_SCHEMA in Netlify; blank means the default "public" schema.
+ */
+export function supabaseSchema(raw: string | undefined): string {
+  const s = (raw ?? '').trim();
+  return /^[a-z_][a-z0-9_]*$/.test(s) ? s : 'public';
+}
+
+/** Storage bucket for player photos: "avatars" in public, "<schema>-avatars" otherwise. */
+export function avatarBucket(schema: string): string {
+  return schema === 'public' ? 'avatars' : `${schema}-avatars`;
+}

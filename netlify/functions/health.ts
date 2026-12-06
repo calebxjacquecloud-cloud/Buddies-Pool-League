@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { readSupabaseConfig } from '../../src/data/config';
-import { hostPin, serverSupabaseUrl, serviceKey, serviceKeyProblem } from '../lib/env';
+import { dbSchema, hostPin, serverSupabaseUrl, serviceKey, serviceKeyProblem } from '../lib/env';
 
 const TABLES = ['players', 'tournaments', 'entrants', 'tournament_events', 'matches', 'seasons', 'host_login_attempts', 'checkin_attempts'];
 
@@ -31,6 +31,8 @@ export async function runChecks(): Promise<Check[]> {
     add(false, 'Website and server point at the same Supabase project', `VITE_SUPABASE_URL is ${site.config.url} but SUPABASE_URL is ${server.url}. Make them identical.`);
   }
 
+  add(true, `Database schema: ${dbSchema()} (VITE_SUPABASE_SCHEMA)`);
+
   const keyProblem = serviceKeyProblem();
   add(!keyProblem, 'SUPABASE_SERVICE_ROLE_KEY (secret key)', keyProblem ?? undefined);
 
@@ -39,7 +41,7 @@ export async function runChecks(): Promise<Check[]> {
     return checks;
   }
 
-  const db = createClient(server.url, serviceKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+  const db = createClient(server.url, serviceKey(), { auth: { persistSession: false, autoRefreshToken: false }, db: { schema: dbSchema() } });
   const first = await db.from('players').select('id', { head: true, count: 'exact' });
   const connErr = first.error?.message ?? '';
   if (first.error && /invalid api key|jwt|unauthorized|401|no api key/i.test(connErr + (first.error.code ?? ''))) {
